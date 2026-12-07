@@ -1,0 +1,267 @@
+// PostgreSQL. DATABASE_URL points at the Postgres instance (see
+// docker-compose.yml, which runs one). Money is stored as whole paise in double-precision columns (exact for integers up to ~₹9×10^13; a 32-bit Int capped at ~₹2.14 crore). Always Math.round before writing
+// statuses and roles are validated
+// strings, not native enums, so the models stay portable.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String
+  phone        String?      @unique // E.164, used to map WhatsApp senders
+  passwordHash String? // null for magic-link-only approvers
+  role         String // SUBMITTER | HR | APPROVER | ADMIN
+  createdAt    DateTime     @default(now())
+  submissions  Submission[] @relation("submitter")
+  auditLogs    AuditLog[]
+  approvals    Approval[]
+  payments     Payment[]
+}
+
+model Submission {
+  id          String          @id @default(cuid())
+  type        String // VENDOR_INVOICE | REIMBURSEMENT
+  status      String          @default("DRAFT")
+  submitterId String
+  submitter   User            @relation("submitter", fields: [submitterId], references: [id])
+  filePath    String
+  fileMime    String
+  description String? // free-text purpose/description
+  categoryId  String?
+  category    Category?       @relation(fields: [categoryId], references: [id])
+  reference   String?         @unique // generated name, e.g. IT-2026-27-0001
+  autoApproved Boolean        @default(false) // uploaded by an Approver: skips the approval step
+  sourceChannel String        @default("WEB") // WEB | WHATSAPP
+  sourceRef   String? // e.g. WhatsApp sender phone / message id
+  vendorId    String?
+  vendor      Vendor?         @relation(fields: [vendorId], references: [id])
+  // Payment (filled once HR marks the approved invoice paid)
+  paidAt         DateTime?
+  paymentRef     String?
+  paymentMethod  String? // NEFT | UPI | Cheque | Cash | Other
+  amountPaidPaise Float?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  extracted   ExtractedData?
+  reimburse   Reimbursement?
+  tds         TdsAssessment?
+  tokens      ApprovalToken[]
+  auditLogs   AuditLog[]
+  approvals   Approval[]
+  payments    Payment[]
+  // Set when an invoice is stopped short on purpose (status CLOSED).
+  closedAt     DateTime?
+  closedById   String?
+  closedReason String?
+  // Copy kept in the shared Google Drive folder (when configured).
+  driveFileId  String?
+  driveUrl     String?
+  driveError   String?
+}
+
+model Vendor {
+  id             String           @id @default(cuid())
+  name           String
+  legalName      String?
+  contactPerson  String?
+  email          String?
+  phone          String?
+  address        String?
+  gstin          String?
+  pan            String?
+  bankAccountName String?
+  bankAccountNumber String?
+  bankIfsc       String?
+  bankName       String?
+  notes          String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  submissions    Submission[]
+  documents      VendorDocument[]
+}
+
+model VendorDocument {
+  id         String   @id @default(cuid())
+  vendorId   String
+  vendor     Vendor   @relation(fields: [vendorId], references: [id])
+  title      String
+  filePath   String
+  fileMime   String
+  uploadedAt DateTime @default(now())
+}
+
+model ExtractedData {
+  id                String     @id @default(cuid())
+  submissionId      String     @unique
+  submission        Submission @relation(fields: [submissionId], references: [id])
+  vendorName        String?
+  vendorPan         String?
+  vendorGstin       String?
+  invoiceNumber     String?
+  invoiceDate       String? // ISO date as extracted
+  taxableValuePaise Float?
+  gstAmountPaise    Float?
+  totalAmountPaise  Float?
+  currency          String     @default("INR")
+  natureOfExpense   String?
+  rawModelJson      String? // full model response for audit
+  perFieldConfidence String? // JSON map field -> "high"|"low"
+  createdAt         DateTime   @default(now())
+}
+
+model Reimbursement {
+  id           String     @id @default(cuid())
+  submissionId String     @unique
+  submission   Submission @relation(fields: [submissionId], references: [id])
+  paidByUserId String?
+  payeeName    String
+  payeeBankHint String?
+  reason       String?
+}
+
+model TdsAssessment {
+  id                String     @id @default(cuid())
+  submissionId      String     @unique
+  submission        Submission @relation(fields: [submissionId], references: [id])
+  section           String
+  ratePercent       Float
+  deductibleBasePaise Float
+  tdsAmountPaise    Float
+  netPayablePaise   Float
+  panPresent        Boolean
+  flags             String // JSON array of flags
+  confirmedByUserId String?
+  isSuggestionOnly  Boolean    @default(true)
+  createdAt         DateTime   @default(now())
+}
+
+model TdsRule {
+  id                   String  @id @default(cuid())
+  natureOfExpense      String  @unique
+  section              String
+  ratePercent          Float
+  ratePercentIndividual Float? // lower rate for individual/HUF payees (194C)
+  thresholdAnnualPaise Float
+  active               Boolean @default(true)
+}
+
+model ApprovalToken {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id])
+  tokenHash    String     @unique
+  expiresAt    DateTime
+  usedAt       DateTime?
+  createdAt    DateTime   @default(now())
+}
+
+model AuditLog {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id])
+  actorId      String?
+  actor        User?      @relation(fields: [actorId], references: [id])
+  fromStatus   String?
+  toStatus     String?
+  note         String?
+  createdAt    DateTime   @default(now())
+}
+
+model Category {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  code        String       @unique // short code used in references, e.g. IT
+  active      Boolean      @default(true)
+  sortOrder   Int          @default(0)
+  createdAt   DateTime     @default(now())
+  submissions Submission[]
+}
+
+/// Simple key/value settings (e.g. the invoice naming pattern).
+model Setting {
+  key   String @id
+  value String
+}
+
+/// Running numbers for invoice references, one counter per scope
+/// (e.g. "IT-2026-27-#"), so each category restarts every financial year.
+model NamingSequence {
+  scope String @id
+  value Int    @default(0)
+}
+
+/// An approval of part (or all) of an invoice's value. An invoice can have
+/// several; their total can never exceed the invoice value.
+model Approval {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id])
+  approverId   String? // null for rows migrated from before approvals were recorded
+  approver     User?      @relation(fields: [approverId], references: [id])
+  amountPaise  Float // invoice value approved
+  via          String // PORTAL | LINK | AUTO | MIGRATED
+  note         String?
+  createdAt    DateTime   @default(now())
+
+  @@index([submissionId])
+}
+
+/// One payment against an invoice. gross = invoice value settled, tds = TDS
+/// deducted from it, cash = what was actually sent (gross - tds).
+model Payment {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id])
+  grossPaise   Float
+  tdsPaise     Float
+  cashPaise    Float
+  method       String?
+  reference    String? // UTR / cheque number
+  paidAt       DateTime
+  recordedById String?
+  recordedBy   User?      @relation(fields: [recordedById], references: [id])
+  migrated     Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  bankTxns     BankTxn[]
+
+  @@index([submissionId])
+  @@index([paidAt])
+}
+
+// An uploaded bank statement (CSV). Its transactions are matched to payments.
+model BankStatement {
+  id           String    @id @default(cuid())
+  filename     String
+  uploadedById String
+  createdAt    DateTime  @default(now())
+  txns         BankTxn[]
+}
+
+model BankTxn {
+  id             String        @id @default(cuid())
+  statementId    String
+  statement      BankStatement @relation(fields: [statementId], references: [id], onDelete: Cascade)
+  date           String // ISO yyyy-mm-dd
+  description    String
+  reference      String
+  debitPaise     Float
+  creditPaise    Float
+  // MATCHED (linked to a payment) | UNMATCHED (HR to resolve) | CLASSIFIED (HR said what it is) | CREDIT (money in, nothing to do)
+  status         String
+  paymentId      String?
+  payment        Payment?      @relation(fields: [paymentId], references: [id])
+  matchedBy      String? // REFERENCE | AMOUNT_DATE | MANUAL
+  classification String?
+  note           String?
+
+  @@index([statementId])
+  @@index([paymentId])
+}

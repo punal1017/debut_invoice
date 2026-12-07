@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: invoiceapp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-strong-password}
+      POSTGRES_DB: invoicemanager
+    # Some older host kernels (e.g. RHEL/CentOS 7, kernel 3.10) combined with
+    # Docker's default seccomp profile turn an unsupported `fallocate` call
+    # into EPERM instead of the expected "not supported" signal, which
+    # crashes Postgres during WAL preallocation at initdb time. Disabling
+    # seccomp for just this container is the documented workaround.
+    security_opt:
+      - seccomp:unconfined
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U invoiceapp -d invoicemanager"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  app:
+    build: .
+    image: invoicemanager:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    # Secrets (OPENAI_API_KEY, SMTP_*, SESSION_SECRET, etc.) come from .env
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # Connects to the Postgres service above (over the compose network).
+      DATABASE_URL: "postgresql://invoiceapp:${POSTGRES_PASSWORD:-change-this-strong-password}@db:5432/invoicemanager?schema=public"
+      # Must be the public URL of the deployed app (used in approval links/emails).
+      APP_BASE_URL: "${APP_BASE_URL:-http://localhost:3000}"
+    volumes:
+      - uploads:/app/uploads # uploaded invoice/vendor files
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+volumes:
+  pg-data:
+  uploads:

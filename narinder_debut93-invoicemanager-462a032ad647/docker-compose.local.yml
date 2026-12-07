@@ -1,0 +1,9 @@
+# Local testing overlay — use together with docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+# Emails are printed to the app log instead of being sent (so test invoices never
+# email real people), and links inside them point at the port you run on.
+services:
+  app:
+    environment:
+      SMTP_HOST: ""
+      APP_BASE_URL: "http://localhost:${APP_PORT:-3000}"

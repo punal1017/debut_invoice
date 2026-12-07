@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.gitignore
+npm-debug.log*
+Dockerfile
+docker-compose.yml
+.dockerignore
+# Never bake secrets or local data into the image — supplied at runtime
+.env
+.env.local
+*.db
+uploads
+docs/superpowers
