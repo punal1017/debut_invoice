@@ -1,10 +1,11 @@
 # Deploying Invoice Manager (Docker)
 
-A Next.js + Prisma app. Ships as a single container; data (SQLite DB + uploaded
-files) lives on Docker volumes so it survives restarts and redeploys.
+A Next.js + Prisma app. The app runs in a single container and connects to an
+external PostgreSQL database; uploaded files live on a Docker volume.
 
 ## 1. Prerequisites
 - Docker + Docker Compose on the server
+- A PostgreSQL database and connection string
 - A `.env` file next to `docker-compose.yml` (see below)
 
 ## 2. Create `.env`
@@ -17,6 +18,9 @@ MAGIC_LINK_SECRET="<random 40+ chars>"
 
 # Public URL of the deployed app (used in approval links & emails)
 APP_BASE_URL="https://invoices.yourcompany.com"
+
+# PostgreSQL connection string
+DATABASE_URL="postgresql://user:password@host:5432/database?schema=public"
 
 # AI extraction
 OPENAI_API_KEY="sk-..."
@@ -32,8 +36,8 @@ SMTP_FROM="Debut Accounts <accounts@yourcompany.com>"
 ```
 
 Notes:
-- **Do NOT set `DATABASE_URL` in `.env`** — compose sets it to the volume path
-  (`file:/data/prod.db`). Any value in `.env` is overridden.
+- `DATABASE_URL` is required. Compose passes it through to the app container;
+  keep the credential in `.env` or your deployment's secret manager.
 - WhatsApp vars are optional (Phase 2); leave blank.
 
 ## 3. Build & run
@@ -66,13 +70,5 @@ docker compose up -d --build      # deploy a new version (data is preserved)
 docker compose down               # stop (volumes/data kept)
 ```
 
-Data lives in named volumes `db-data` (the SQLite file) and `uploads` (files).
-**Back these up** — e.g. `docker run --rm -v invoicemanager_db-data:/data -v $PWD:/backup busybox tar czf /backup/db-backup.tgz /data`.
-
-## 6. Production database (optional, recommended at scale)
-The app uses **SQLite** by default — perfect for a single container and low/medium
-volume. To move to **PostgreSQL** later:
-1. In `prisma/schema.prisma` change `provider = "sqlite"` → `"postgresql"`.
-2. Set `DATABASE_URL` (in compose) to your Postgres connection string.
-3. Add a Postgres service to `docker-compose.yml`.
-No app code changes are needed — it's a one-line provider switch.
+Uploaded files live in the named volume `uploads`. Back up that volume and your
+PostgreSQL database using the respective storage/provider backup tools.

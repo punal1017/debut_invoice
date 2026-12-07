@@ -14,9 +14,8 @@ RUN npm ci
 # Copy source and build.
 COPY . .
 RUN npx prisma generate
-# A dummy DATABASE_URL just satisfies build-time env reads; no DB is touched
-# (all data pages are dynamic and only query at request time).
-ENV DATABASE_URL="file:/tmp/build.db"
+# A dummy PostgreSQL URL satisfies build-time env reads; no DB is touched.
+ENV DATABASE_URL="postgresql://build:build@localhost:5432/build"
 RUN npm run build
 
 # ---------- Runner ----------
