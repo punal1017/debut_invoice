@@ -45,7 +45,7 @@ const openAiCompleter: VisionCompleter = async ({ base64, mime, system, prompt }
   // PDFs go in as a `file` content part; images as `image_url`. The
   // OpenAI SDK types for this build don't yet include the `file` part,
   // so it's cast — the wire shape is what the API expects.
-  const media =
+  const media = 
     mime === "application/pdf"
       ? ({
           type: "file",

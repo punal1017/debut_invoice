@@ -20,7 +20,7 @@ model User {
   phone        String?      @unique // E.164, used to map WhatsApp senders
   passwordHash String? // null for magic-link-only approvers
   role         String // SUBMITTER | HR | APPROVER | ADMIN
-  createdAt    DateTime     @default(now())
+  createdAt    DateTime     @default(now())   
   submissions  Submission[] @relation("submitter")
   auditLogs    AuditLog[]
   approvals    Approval[]
