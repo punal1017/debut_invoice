@@ -69,6 +69,14 @@ export async function createSubmission(formData: FormData): Promise<void> {
   const category = categoryId ? await prisma.category.findFirst({ where: { id: categoryId, active: true } }) : null;
   if (!category) redirect("/upload?error=" + encodeURIComponent("Please choose a category."));
 
+  const requestedVendorId = type === "VENDOR_INVOICE" ? String(formData.get("vendorId") ?? "").trim() : "";
+  const selectedVendor = requestedVendorId
+    ? await prisma.vendor.findUnique({ where: { id: requestedVendorId }, select: { id: true } })
+    : null;
+  if (requestedVendorId && !selectedVendor) {
+    redirect("/upload?error=" + encodeURIComponent("Please choose a valid vendor."));
+  }
+
   const buffer = Buffer.from(await file.arrayBuffer());
   const mime = file.type || "application/octet-stream";
   const filePath = await saveUpload(buffer, mime);
@@ -82,6 +90,7 @@ export async function createSubmission(formData: FormData): Promise<void> {
       fileMime: mime,
       description: String(formData.get("description") ?? "") || null,
       categoryId: category!.id,
+      vendorId: selectedVendor?.id ?? null,
       // An Approver's upload already carries approval authority.
       autoApproved: user.role === "APPROVER",
     },
@@ -392,8 +401,11 @@ export async function closeInvoiceShortAction(formData: FormData): Promise<void>
 
 /** Create or update a vendor master record. */
 export async function saveVendor(formData: FormData): Promise<void> {
-  await requireUser(["HR", "ADMIN"]);
+  const user = await requireUser(["SUBMITTER", "HR", "ADMIN", "APPROVER"]);
   const id = String(formData.get("id") ?? "");
+  if (id && !["HR", "ADMIN"].includes(user.role)) {
+    throw new Error("Only HR or Admin can update a vendor.");
+  }
   const data = {
     name: String(formData.get("name") ?? "").trim(),
     legalName: String(formData.get("legalName") ?? "") || null,

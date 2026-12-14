@@ -74,37 +74,40 @@ export default async function RecordsPage({
       </div>
 
       <div className="card">
-        <table>
-          <thead>
-            <tr>
-              <th>Reference</th><th>Category</th><th>Vendor / Payee</th><th>Type</th><th>Invoice value</th><th>TDS</th>
-              <th>Paid</th><th>Balance</th><th>Status</th><th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const m = summarizeInvoice(r);
-              const hasValue = m.valuePaise > 0;
-              return (
-                <tr key={r.id}>
-                  <td>{r.reference ?? "—"}</td>
-                  <td>{r.category?.name ?? "—"}</td>
-                  <td>{r.extracted?.vendorName ?? r.reimburse?.payeeName ?? "—"}</td>
-                  <td>{r.type === "REIMBURSEMENT" ? "Reimb." : "Invoice"}</td>
-                  <td>{hasValue ? formatINR(m.valuePaise) : r.extracted?.taxableValuePaise != null ? formatINR(r.extracted.taxableValuePaise) : "—"}</td>
-                  <td>{r.tds ? `${r.tds.section} ${r.tds.ratePercent}%` : "—"}</td>
-                  <td>{hasValue ? formatINR(m.paidGrossPaise) : "—"}</td>
-                  <td>{hasValue && r.status !== "CLOSED" ? formatINR(m.valuePaise - m.paidGrossPaise) : "—"}</td>
-                  <td><span className={`badge ${STATUS_BADGE[r.status] ?? "gray"}`}>{STATUS_LABEL[r.status] ?? r.status}</span></td>
-                  <td><a href={hrefFor(r)}>Open</a></td>
-                </tr>
-              );
-            })}
-            {rows.length === 0 && (
-              <tr><td colSpan={10} className="muted">No records yet.</td></tr>
-            )}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="records-table">
+            <thead>
+              <tr>
+                <th>Reference</th><th>Date</th><th>Category</th><th>Vendor / Payee</th><th>Type</th><th>Invoice value</th><th>TDS</th>
+                <th>Paid</th><th>Balance</th><th>Status</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const m = summarizeInvoice(r);
+                const hasValue = m.valuePaise > 0;
+                return (
+                  <tr key={r.id}>
+                    <td>{r.reference ?? "—"}</td>
+                    <td>{r.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</td>
+                    <td>{r.category?.name ?? "—"}</td>
+                    <td>{r.extracted?.vendorName ?? r.reimburse?.payeeName ?? "—"}</td>
+                    <td>{r.type === "REIMBURSEMENT" ? "Reimb." : "Invoice"}</td>
+                    <td>{hasValue ? formatINR(m.valuePaise) : r.extracted?.taxableValuePaise != null ? formatINR(r.extracted.taxableValuePaise) : "—"}</td>
+                    <td>{r.tds ? `${r.tds.section} ${r.tds.ratePercent}%` : "—"}</td>
+                    <td>{hasValue ? formatINR(m.paidGrossPaise) : "—"}</td>
+                    <td>{hasValue && r.status !== "CLOSED" ? formatINR(m.valuePaise - m.paidGrossPaise) : "—"}</td>
+                    <td><span className={`badge ${STATUS_BADGE[r.status] ?? "gray"}`}>{STATUS_LABEL[r.status] ?? r.status}</span></td>
+                    <td><a href={hrefFor(r)}>Open</a></td>
+                  </tr>
+                );
+              })}
+              {rows.length === 0 && (
+                <tr><td colSpan={11} className="muted">No records yet.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

@@ -10,18 +10,25 @@ import { notFound } from "next/navigation";
 export const dynamic = "force-dynamic";
 
 export default async function VendorProfile({ params }: { params: Promise<{ id: string }> }) {
-  await requireUser(["HR", "ADMIN"]);
+  const user = await requireUser(["SUBMITTER", "HR", "ADMIN", "APPROVER"]);
+  const canSeeAllInvoices = ["HR", "ADMIN"].includes(user.role);
   const { id } = await params;
 
   const vendor = await prisma.vendor.findUnique({
     where: { id },
     include: {
-      documents: { orderBy: { uploadedAt: "desc" } },
-      submissions: { include: { extracted: true, tds: true, approvals: true, payments: true }, orderBy: { createdAt: "desc" } },
+      submissions: {
+        where: canSeeAllInvoices ? undefined : { submitterId: user.id },
+        include: { extracted: true, tds: true, approvals: true, payments: true },
+        orderBy: { createdAt: "desc" },
+      },
     },
   });
   if (!vendor) notFound();
 
+  const documents = canSeeAllInvoices
+    ? await prisma.vendorDocument.findMany({ where: { vendorId: id }, orderBy: { uploadedAt: "desc" } })
+    : [];
   const payments = vendor.submissions
     .flatMap((s) => s.payments.map((p) => ({ ...p, ref: s.reference ?? s.extracted?.invoiceNumber ?? "—", invoiceId: s.id })))
     .sort((a, b) => b.paidAt.getTime() - a.paidAt.getTime());
@@ -30,34 +37,36 @@ export default async function VendorProfile({ params }: { params: Promise<{ id: 
     <div>
       <h1>{vendor.name}</h1>
 
-      <VendorForm vendor={vendor} />
+      <VendorForm vendor={vendor} readOnly={!canSeeAllInvoices} />
 
-      <div className="card">
-        <h2>Agreements / contracts</h2>
-        <ul>
-          {vendor.documents.map((d) => (
-            <li key={d.id}>
-              <a href={`/api/vendor-file/${d.id}`} target="_blank">{d.title}</a>{" "}
-              <span className="muted">({d.uploadedAt.toISOString().slice(0, 10)})</span>
-            </li>
-          ))}
-          {vendor.documents.length === 0 && <li className="muted">No documents.</li>}
-        </ul>
-        <form action={uploadVendorDocument}>
-          <input type="hidden" name="vendorId" value={vendor.id} />
-          <div className="row2">
-            <div>
-              <label>Title</label>
-              <input name="title" placeholder="e.g. Service agreement 2026" />
+      {canSeeAllInvoices && (
+        <div className="card">
+          <h2>Agreements / contracts</h2>
+          <ul>
+            {documents.map((d) => (
+              <li key={d.id}>
+                <a href={`/api/vendor-file/${d.id}`} target="_blank">{d.title}</a>{" "}
+                <span className="muted">({d.uploadedAt.toISOString().slice(0, 10)})</span>
+              </li>
+            ))}
+            {documents.length === 0 && <li className="muted">No documents.</li>}
+          </ul>
+          <form action={uploadVendorDocument}>
+            <input type="hidden" name="vendorId" value={vendor.id} />
+            <div className="row2">
+              <div>
+                <label>Title</label>
+                <input name="title" placeholder="e.g. Service agreement 2026" />
+              </div>
+              <div>
+                <label>File</label>
+                <input name="file" type="file" required />
+              </div>
             </div>
-            <div>
-              <label>File</label>
-              <input name="file" type="file" required />
-            </div>
-          </div>
-          <div style={{ marginTop: 10 }}><SubmitButton className="secondary" pendingText="Uploading…">Upload document</SubmitButton></div>
-        </form>
-      </div>
+            <div style={{ marginTop: 10 }}><SubmitButton className="secondary" pendingText="Uploading…">Upload document</SubmitButton></div>
+          </form>
+        </div>
+      )}
 
       <div className="card">
         <h2>Invoice history</h2>
@@ -67,13 +76,17 @@ export default async function VendorProfile({ params }: { params: Promise<{ id: 
             {vendor.submissions.map((s) => (
               <tr key={s.id}>
                 <td>{s.createdAt.toISOString().slice(0, 10)}</td>
-                <td><a href={s.status === "PENDING_HR_REVIEW" ? `/review/${s.id}` : `/invoices/${s.id}`}>{s.reference ?? s.extracted?.invoiceNumber ?? "—"}</a></td>
+                <td>
+                  {user.role === "SUBMITTER"
+                    ? s.reference ?? s.extracted?.invoiceNumber ?? "—"
+                    : <a href={canSeeAllInvoices && s.status === "PENDING_HR_REVIEW" ? `/review/${s.id}` : `/invoices/${s.id}`}>{s.reference ?? s.extracted?.invoiceNumber ?? "—"}</a>}
+                </td>
                 <td>{s.extracted?.taxableValuePaise != null ? formatINR(s.extracted.taxableValuePaise) : "—"}</td>
                 <td>{s.tds ? `${s.tds.section} ${s.tds.ratePercent}%` : "—"}</td>
                 <td>{STATUS_LABEL[s.status] ?? s.status}</td>
               </tr>
             ))}
-            {vendor.submissions.length === 0 && <tr><td colSpan={5} className="muted">No invoices yet.</td></tr>}
+            {vendor.submissions.length === 0 && <tr><td colSpan={5} className="muted">No invoices to show.</td></tr>}
           </tbody>
         </table>
       </div>

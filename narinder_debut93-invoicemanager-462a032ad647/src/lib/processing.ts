@@ -19,7 +19,10 @@ export function isValidPan(pan: string | null | undefined): boolean {
  * status — callers decide the transition.
  */
 export async function runExtractionAndSuggest(submissionId: string): Promise<boolean> {
-  const submission = await prisma.submission.findUniqueOrThrow({ where: { id: submissionId } });
+  const submission = await prisma.submission.findUniqueOrThrow({
+    where: { id: submissionId },
+    select: { filePath: true, fileMime: true, vendorId: true },
+  });
   const buffer = await readUpload(submission.filePath);
   const extracted = await extractInvoice(buffer, submission.fileMime);
 
@@ -49,13 +52,15 @@ export async function runExtractionAndSuggest(submissionId: string): Promise<boo
     (extracted.totalAmountRupees != null ? toPaise(extracted.totalAmountRupees) : 0);
 
   // Link (or create) the vendor master record from extracted identifiers.
-  const vendorId = await findOrCreateVendor({
-    name: extracted.vendorName,
-    pan: extracted.vendorPan,
-    gstin: extracted.vendorGstin,
-  });
-  if (vendorId) {
-    await prisma.submission.update({ where: { id: submissionId }, data: { vendorId } });
+  if (!submission.vendorId) {
+    const vendorId = await findOrCreateVendor({
+      name: extracted.vendorName,
+      pan: extracted.vendorPan,
+      gstin: extracted.vendorGstin,
+    });
+    if (vendorId) {
+      await prisma.submission.update({ where: { id: submissionId }, data: { vendorId } });
+    }
   }
 
   const panPresent = isValidPan(extracted.vendorPan);

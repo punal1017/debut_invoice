@@ -8,7 +8,7 @@ export default async function VendorsPage({
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
-  await requireUser(["HR", "ADMIN"]);
+  await requireUser(["SUBMITTER", "HR", "ADMIN", "APPROVER"]);
   const { q } = await searchParams;
 
   const vendors = await prisma.vendor.findMany({

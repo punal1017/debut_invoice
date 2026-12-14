@@ -2,6 +2,7 @@ import { createSubmission } from "@/app/actions";
 import { requireUser } from "@/lib/auth";
 import { SubmitButton } from "@/app/SubmitButton";
 import { listActiveCategories } from "@/lib/categories";
+import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,10 @@ export default async function UploadPage({
 }) {
   const user = await requireUser(["SUBMITTER", "HR", "ADMIN", "APPROVER"]);
   const { error } = await searchParams;
-  const categories = await listActiveCategories();
+  const [categories, vendors] = await Promise.all([
+    listActiveCategories(),
+    prisma.vendor.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+  ]);
   return (
     <div style={{ maxWidth: 640 }}>
       <div className="pageheader">
@@ -31,6 +35,15 @@ export default async function UploadPage({
           <option value="" disabled>Choose a category…</option>
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
+
+        <label htmlFor="vendorId">Vendor (optional; for vendor invoices)</label>
+        <select id="vendorId" name="vendorId" defaultValue="">
+          <option value="">Choose a vendor if known</option>
+          {vendors.map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}
+        </select>
+        <p className="muted" style={{ marginTop: 6 }}>
+          Need to add a vendor? Visit <a href="/vendors">Vendors</a>.
+        </p>
 
         <label htmlFor="type">Submission type</label>
         <select id="type" name="type" defaultValue="VENDOR_INVOICE">

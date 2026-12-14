@@ -40,7 +40,7 @@ export function Shell({
   if (canSeeAll) accounts.push({ href: "/records", label: "Invoices", icon: "invoices" });
   if (canApprove) accounts.push({ href: "/approvals", label: "Approvals", icon: "approvals", count: pendingApprovals });
   if (canSeeAll) accounts.push({ href: "/payments", label: "Payments", icon: "payments" });
-  if (canSeeAll) accounts.push({ href: "/vendors", label: "Vendors", icon: "vendors" });
+  if (canUpload) accounts.push({ href: "/vendors", label: "Vendors", icon: "vendors" });
   if (canSeeAll) accounts.push({ href: "/statements", label: "Statements", icon: "payments" });
   if (canSeeAll) accounts.push({ href: "/ledger", label: "Ledger", icon: "reports" });
   if (canSeeAll) accounts.push({ href: "/reports", label: "Reports", icon: "reports" });
