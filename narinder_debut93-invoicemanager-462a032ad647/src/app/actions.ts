@@ -63,6 +63,9 @@ export async function createSubmission(formData: FormData): Promise<void> {
   const file = formData.get("file") as File | null;
   const type = String(formData.get("type") ?? "VENDOR_INVOICE");
   if (!file || file.size === 0) throw new Error("No file uploaded");
+  if (file.size > 10 * 1024 * 1024) {
+    redirect("/upload?error=" + encodeURIComponent("Invoice file is too large (max 10 MB)."));
+  }
 
   // Category is required — check before storing anything.
   const categoryId = String(formData.get("categoryId") ?? "");
@@ -125,6 +128,10 @@ export async function confirmReview(formData: FormData): Promise<void> {
   const vendorName = String(formData.get("vendorName") ?? "");
   const vendorPan = String(formData.get("vendorPan") ?? "");
   const vendorGstin = String(formData.get("vendorGstin") ?? "");
+  const bankName = String(formData.get("bankName") ?? "").trim() || null;
+  const bankAccountName = String(formData.get("bankAccountName") ?? "").trim() || null;
+  const bankAccountNumber = String(formData.get("bankAccountNumber") ?? "").trim() || null;
+  const bankIfsc = String(formData.get("bankIfsc") ?? "").trim() || null;
   const taxableRupees = Number(formData.get("taxableValueRupees") ?? 0);
   const gstRupees = Number(formData.get("gstAmountRupees") || 0);
   const totalRaw = String(formData.get("totalAmountRupees") ?? "").trim();
@@ -138,6 +145,10 @@ export async function confirmReview(formData: FormData): Promise<void> {
     vendorName,
     vendorPan,
     vendorGstin,
+    bankName,
+    bankAccountName,
+    bankAccountNumber,
+    bankIfsc,
     natureOfExpense,
     taxableValuePaise: toPaise(taxableRupees),
     gstAmountPaise: toPaise(gstRupees),

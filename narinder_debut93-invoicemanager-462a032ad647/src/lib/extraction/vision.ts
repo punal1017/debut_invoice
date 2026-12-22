@@ -8,12 +8,16 @@ Extract invoice details from the supplied document image. Return ONLY a JSON obj
 - All amounts must be numbers in Indian Rupees (no currency symbols, no commas).
 - vendorPan: the 10-character PAN if visible, else null.
 - vendorGstin: the 15-character GSTIN if visible, else null.
+- Extract bankName, bankAccountName, bankAccountNumber, and bankIfsc only when
+  printed on the invoice; do not infer missing details. Use null when absent.
+- Keep bankAccountNumber as a string to preserve leading zeroes.
 - natureOfExpense: classify into one of exactly these keys when possible:
   contractor, professional_fees, technical_fees, commission, rent,
   rent_plant_machinery, purchase_of_goods. If unsure, give your best single guess.
 - perFieldConfidence: an object mapping each field you fill to "high" or "low".
-Use these exact JSON keys: vendorName, vendorPan, vendorGstin, invoiceNumber,
-invoiceDate, taxableValueRupees, gstAmountRupees, totalAmountRupees, currency,
+Use these exact JSON keys: vendorName, vendorPan, vendorGstin, bankName,
+bankAccountName, bankAccountNumber, bankIfsc, invoiceNumber, invoiceDate,
+taxableValueRupees, gstAmountRupees, totalAmountRupees, currency,
 natureOfExpense, perFieldConfidence. If a field is not present, use null.`;
 
 /** The known TDS nature keys, surfaced to the model and the review UI. */

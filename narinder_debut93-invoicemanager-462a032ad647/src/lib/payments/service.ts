@@ -21,6 +21,7 @@ import {
 export class PaymentError extends Error {}
 
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+const PAYMENT_TRANSACTION_OPTIONS = { timeout: 15_000 };
 
 async function lockAndLoad(tx: Tx, submissionId: string) {
   await tx.$queryRaw`SELECT id FROM "Submission" WHERE id = ${submissionId} FOR UPDATE`;
@@ -61,7 +62,7 @@ export async function recordApproval(i: {
     });
     await transitionWith(tx, i.submissionId, "READY_TO_PAY", { note: "Marked ready to pay." });
     return { approvedPaise: c.approvedPaise + i.amountPaise, valuePaise: c.valuePaise };
-  });
+  }, PAYMENT_TRANSACTION_OPTIONS);
 }
 
 /** Decline the request. Nothing approved before → Rejected (as always);
@@ -83,7 +84,7 @@ export async function rejectBalance(i: { submissionId: string; approverId: strin
       note: outcome === "CLOSED" ? `Balance of ${formatINR(c.toApprovePaise)} declined — invoice closed.` : "Rejected.",
     });
     return outcome;
-  });
+  }, PAYMENT_TRANSACTION_OPTIONS);
 }
 
 /** Record a payment of `grossPaise` of invoice value. TDS is split off per
@@ -146,7 +147,7 @@ export async function recordPayment(i: {
       approvedUnpaidPaise: c.approvedPaise - paidAfter,
       toApprovePaise: c.valuePaise - c.approvedPaise,
     };
-  });
+  }, PAYMENT_TRANSACTION_OPTIONS);
 }
 
 /** HR asks the approver to approve (more of) the balance. */
@@ -160,7 +161,7 @@ export async function requestBalanceApproval(i: { submissionId: string; actorId:
       note: `Approval requested for the balance of ${formatINR(c.toApprovePaise)}.`,
     });
     return { toApprovePaise: c.toApprovePaise, valuePaise: c.valuePaise, approvedPaise: c.approvedPaise, paidGrossPaise: c.paidGrossPaise };
-  });
+  }, PAYMENT_TRANSACTION_OPTIONS);
 }
 
 /** Stop an invoice short on purpose; the unpaid balance will not be paid. */
@@ -178,7 +179,7 @@ export async function closeShort(i: { submissionId: string; actorId: string; rea
       actorId: i.actorId,
       note: `Closed short with ${formatINR(c.valuePaise - c.paidGrossPaise)} unpaid: ${reason}`,
     });
-  });
+  }, PAYMENT_TRANSACTION_OPTIONS);
 }
 
 export type { Db };

@@ -20,24 +20,24 @@ const webhook = (messages: unknown[], name = "Ravi") => ({
 
 describe("parseInbound", () => {
   it("parses an image message", () => {
-    const [m] = parseInbound(
+    const m = parseInbound(
       webhook([{ from: "919812345678", id: "wamid.1", type: "image", image: { id: "MID1", mime_type: "image/jpeg" } }]),
-    );
+    )[0]!;
     expect(m.from).toBe("919812345678");
     expect(m.senderName).toBe("Ravi");
     expect(m.media).toEqual({ id: "MID1", kind: "image", mime: "image/jpeg", filename: undefined });
   });
 
   it("parses a PDF document message", () => {
-    const [m] = parseInbound(
+    const m = parseInbound(
       webhook([{ from: "91981", id: "wamid.2", type: "document", document: { id: "MID2", mime_type: "application/pdf", filename: "inv.pdf" } }]),
-    );
+    )[0]!;
     expect(m.media?.kind).toBe("document");
     expect(m.media?.mime).toBe("application/pdf");
   });
 
   it("captures text but no media for text messages", () => {
-    const [m] = parseInbound(webhook([{ from: "91981", id: "wamid.3", type: "text", text: { body: "hi" } }]));
+    const m = parseInbound(webhook([{ from: "91981", id: "wamid.3", type: "text", text: { body: "hi" } }]))[0]!;
     expect(m.text).toBe("hi");
     expect(m.media).toBeUndefined();
   });

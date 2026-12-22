@@ -53,6 +53,7 @@ export default async function UploadPage({
 
         <label htmlFor="file">Invoice file (JPG, PNG, or PDF)</label>
         <input id="file" name="file" type="file" accept="image/*,application/pdf" required />
+        <p className="muted">Maximum file size: 10 MB.</p>
 
         <label htmlFor="description">Description / purpose (optional)</label>
         <input id="description" name="description" placeholder="e.g. August development services" />

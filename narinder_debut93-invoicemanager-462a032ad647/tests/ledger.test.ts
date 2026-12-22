@@ -21,7 +21,7 @@ describe("ledger", () => {
     const r = buildLedger([inv({ payments: [pay("2026-04-20", 300_00)] })], { from: d("2026-04-15"), to: null });
     expect(r.opening.get("v1")).toBe(1000_00);
     expect(r.entries).toHaveLength(1);
-    expect(r.entries[0].balancePaise).toBe(700_00);
+    expect(r.entries[0]!.balancePaise).toBe(700_00);
   });
   it("keeps vendors' balances separate", () => {
     const { entries } = buildLedger([inv({ id: "a" }), inv({ id: "b", vendorKey: "v2", vendorName: "Beta", valuePaise: 50_00 })]);

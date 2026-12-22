@@ -8,6 +8,10 @@ describe("ExtractedInvoiceSchema", () => {
       vendorName: "Acme Consulting",
       vendorPan: "ABCDE1234F",
       vendorGstin: null,
+      bankName: "Example Bank",
+      bankAccountName: "Acme Consulting",
+      bankAccountNumber: "001234567890",
+      bankIfsc: "EXAM0001234",
       invoiceNumber: "INV-1",
       invoiceDate: "2026-09-01",
       taxableValueRupees: 100000,
@@ -31,6 +35,8 @@ describe("extractInvoice", () => {
   it("parses JSON returned by the model (fenced) via injected completer", async () => {
     const complete = vi.fn().mockResolvedValue(
       '```json\n{"vendorName":"Acme","vendorPan":"ABCDE1234F","vendorGstin":null,' +
+        '"bankName":"Example Bank","bankAccountName":"Acme","bankAccountNumber":"001234567890",' +
+        '"bankIfsc":"EXAM0001234",' +
         '"invoiceNumber":"INV-9","invoiceDate":"2026-09-10","taxableValueRupees":50000,' +
         '"gstAmountRupees":9000,"totalAmountRupees":59000,"currency":"INR",' +
         '"natureOfExpense":"contractor","perFieldConfidence":{"vendorName":"high"}}\n```',
@@ -40,6 +46,8 @@ describe("extractInvoice", () => {
     expect(result.vendorName).toBe("Acme");
     expect(result.natureOfExpense).toBe("contractor");
     expect(result.totalAmountRupees).toBe(59000);
+    expect(result.bankAccountNumber).toBe("001234567890");
+    expect(result.bankIfsc).toBe("EXAM0001234");
     expect(complete).toHaveBeenCalledOnce();
   });
 });

@@ -106,6 +106,10 @@ model ExtractedData {
   vendorName        String?
   vendorPan         String?
   vendorGstin       String?
+  bankName          String?
+  bankAccountName   String?
+  bankAccountNumber String?
+  bankIfsc          String?
   invoiceNumber     String?
   invoiceDate       String? // ISO date as extracted
   taxableValuePaise Float?

@@ -131,6 +131,27 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
               </div>
             </div>
 
+            <div className="row2">
+              <div>
+                <label>Bank name {confidence.bankName === "low" && <em className="flag">low conf</em>}</label>
+                <input name="bankName" defaultValue={e?.bankName ?? ""} />
+              </div>
+              <div>
+                <label>Account holder name {confidence.bankAccountName === "low" && <em className="flag">low conf</em>}</label>
+                <input name="bankAccountName" defaultValue={e?.bankAccountName ?? ""} />
+              </div>
+            </div>
+            <div className="row2">
+              <div>
+                <label>Account number {confidence.bankAccountNumber === "low" && <em className="flag">low conf</em>}</label>
+                <input name="bankAccountNumber" defaultValue={e?.bankAccountNumber ?? ""} />
+              </div>
+              <div>
+                <label>IFSC code {confidence.bankIfsc === "low" && <em className="flag">low conf</em>}</label>
+                <input name="bankIfsc" defaultValue={e?.bankIfsc ?? ""} />
+              </div>
+            </div>
+
             <label>Nature of expense (drives TDS section)</label>
             <select name="natureOfExpense" defaultValue={e?.natureOfExpense ?? ""}>
               <option value="">— select —</option>
