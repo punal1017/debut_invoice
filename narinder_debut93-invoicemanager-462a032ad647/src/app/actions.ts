@@ -28,6 +28,7 @@ import { assignReference } from "@/lib/reference";
 import { syncToDrive, renameDriveCopy } from "@/lib/drive-sync";
 import { FILE_PATTERN_KEY, DEFAULT_FILE_PATTERN, validateFilePattern } from "@/lib/filename";
 import { parseStatement, matchTransactions } from "@/lib/statement";
+import { BANK_NAMES } from "@/lib/banks";
 import { TXN_CLASSES } from "@/lib/statement-classes";
 import {
   recordApproval,
@@ -596,7 +597,9 @@ export async function retryDriveUpload(formData: FormData): Promise<void> {
 export async function uploadStatement(formData: FormData): Promise<void> {
   const user = await requireUser(["HR", "ADMIN"]);
   const file = formData.get("file");
+  const bankName = String(formData.get("bankName") ?? "");
   const fail = (m: string) => redirect("/statements?error=" + encodeURIComponent(m));
+  if (!BANK_NAMES.some((bank) => bank === bankName)) return fail("Select a valid bank.");
   if (!(file instanceof File) || file.size === 0) return fail("Choose a CSV file.");
   if (file.size > 5 * 1024 * 1024) return fail("File is too large (max 5 MB).");
 
@@ -606,11 +609,11 @@ export async function uploadStatement(formData: FormData): Promise<void> {
   // Re-uploading an overlapping statement must not double-count: skip rows already stored.
   const existing = await prisma.bankTxn.findMany({
     where: { date: { in: [...new Set(txns.map((t) => t.date))] } },
-    select: { date: true, description: true, reference: true, debitPaise: true, creditPaise: true },
+    select: { date: true, description: true, reference: true, debitPaise: true, creditPaise: true, statement: { select: { bankName: true } } },
   });
   const key = (t: { date: string; description: string; reference: string; debitPaise: number; creditPaise: number }) =>
     [t.date, t.description, t.reference, t.debitPaise, t.creditPaise].join("|");
-  const seen = new Set(existing.map(key));
+  const seen = new Set(existing.filter((t) => t.statement.bankName === bankName).map(key));
   const fresh = txns.filter((t) => !seen.has(key(t)));
   if (fresh.length === 0) return fail("Every transaction in that file was already uploaded.");
 
@@ -618,7 +621,7 @@ export async function uploadStatement(formData: FormData): Promise<void> {
   const payments = (await prisma.payment.findMany({ select: { id: true, cashPaise: true, paidAt: true, reference: true } })).filter((p) => !taken.has(p.id));
   const matches = matchTransactions(fresh, payments);
 
-  const statement = await prisma.bankStatement.create({ data: { filename: file.name.slice(0, 120), uploadedById: user.id } });
+  const statement = await prisma.bankStatement.create({ data: { filename: file.name.slice(0, 120), bankName, uploadedById: user.id } });
   await prisma.bankTxn.createMany({
     data: fresh.map((t, i) => {
       const m = matches[i]!;

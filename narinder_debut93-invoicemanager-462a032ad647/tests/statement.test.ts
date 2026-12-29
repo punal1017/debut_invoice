@@ -33,6 +33,19 @@ describe("parsing", () => {
       { date: "2026-10-06", description: "Client receipt", reference: "UTRX1", debitPaise: 0, creditPaise: 50000_00 },
     ]);
   });
+  it("reads statements with Dr Amount and Cr Amount headers", () => {
+    const csv = [
+      "Txn No.,Txn Date,Description,Branch Name,Cheque No.,Dr Amount,Cr Amount,Balance,KIMS Remarks",
+      "1,24/12/2026,Vendor payment,Mohali,CHQ123,1250.00,,5000,",
+      "2,24/12/2026,Refund,Mohali,CHQ456,,250.00,5250,",
+    ].join("\n");
+    const r = parseStatement(csv);
+    expect(r.errors).toEqual([]);
+    expect(r.txns).toEqual([
+      { date: "2026-12-24", description: "Vendor payment", reference: "CHQ123", debitPaise: 1250_00, creditPaise: 0 },
+      { date: "2026-12-24", description: "Refund", reference: "CHQ456", debitPaise: 0, creditPaise: 250_00 },
+    ]);
+  });
   it("reports a file it cannot read", () => {
     expect(parseStatement("a,b\n1,2").errors.length).toBeGreaterThan(0);
   });

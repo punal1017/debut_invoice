@@ -57,8 +57,8 @@ function readCsv(text: string): string[][] {
 const ALIASES = {
   date: ["date", "txn date", "transaction date", "tran date", "value date", "posting date"],
   description: ["narration", "description", "particulars", "remarks", "transaction remarks", "transaction details"],
-  debit: ["debit", "withdrawal", "withdrawal amt", "withdrawals", "debit amount", "dr", "withdrawal amount"],
-  credit: ["credit", "deposit", "deposit amt", "deposits", "credit amount", "cr", "deposit amount"],
+  debit: ["debit", "withdrawal", "withdrawal amt", "withdrawals", "debit amount", "dr", "dr amount", "withdrawal amount"],
+  credit: ["credit", "deposit", "deposit amt", "deposits", "credit amount", "cr", "cr amount", "deposit amount"],
   reference: ["chq./ref.no.", "chq/ref no", "ref no", "reference", "reference no", "utr", "cheque no", "chq no", "ref no./cheque no."],
 };
 const norm = (h: string) => h.toLowerCase().replace(/[^a-z0-9/ ]/g, "").replace(/\s+/g, " ").trim();

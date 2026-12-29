@@ -34,7 +34,7 @@ export default async function StatementDetail({ params, searchParams }: { params
     <div>
       <div className="pageheader">
         <h1>{statement.filename}</h1>
-        <div className="sub"><a href="/statements">← All statements</a></div>
+        <div className="sub">{statement.bankName} · <a href="/statements">← All statements</a></div>
       </div>
       {error && <div className="card" style={{ background: "#fee2e2", borderColor: "#ef4444" }}>{error}</div>}
 
@@ -84,11 +84,11 @@ export default async function StatementDetail({ params, searchParams }: { params
                       </form>
                       <form action={classifyTxn} style={{ display: "flex", gap: 6 }}>
                         <input type="hidden" name="txnId" value={t.id} />
-                        <select name="classification" defaultValue="" style={{ flex: 1 }}>
-                          <option value="">…or say what it was for</option>
+                        <select name="classification" defaultValue="" style={{ flex: "12 1 0", minWidth: 0 }}>
+                          <option value="">Categorize</option>
                           {TXN_CLASSES.map((c) => <option key={c} value={c}>{c}</option>)}
                         </select>
-                        <input name="note" placeholder="Note (optional)" />
+                        <input name="note" placeholder="Note (optional)" style={{ flex: "8 1 0", minWidth: 0 }} />
                         <button className="btn secondary" type="submit">Save</button>
                       </form>
                     </div>

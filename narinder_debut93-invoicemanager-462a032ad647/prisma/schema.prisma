@@ -245,6 +245,7 @@ model Payment {
 model BankStatement {
   id           String    @id @default(cuid())
   filename     String
+  bankName     String    @default("Unknown")
   uploadedById String
   createdAt    DateTime  @default(now())
   txns         BankTxn[]
