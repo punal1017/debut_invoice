@@ -34,7 +34,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <div className="sub">Download payment and TDS reports for your records.</div>
       </div>
 
-      <div className="grid grid-3">
+      <div className="grid grid-3 kpi-grid">
         <div className="kpi"><div className="lbl">Cash sent to vendors</div><div className="num">{formatINR(paidTotal)}</div></div>
         <div className="kpi"><div className="lbl">TDS deducted on payments</div><div className="num">{formatINR(tdsTotal)}</div></div>
         <div className="kpi"><div className="lbl">Approved, awaiting payment</div><div className="num">{formatINR(pendingTotal)}</div></div>

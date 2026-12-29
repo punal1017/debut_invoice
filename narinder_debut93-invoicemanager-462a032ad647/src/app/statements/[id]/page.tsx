@@ -38,7 +38,7 @@ export default async function StatementDetail({ params, searchParams }: { params
       </div>
       {error && <div className="card" style={{ background: "#fee2e2", borderColor: "#ef4444" }}>{error}</div>}
 
-      <div className="grid grid-3">
+      <div className="grid grid-3 kpi-grid">
         <div className="kpi"><div className="lbl">Matched to payments</div><div className="num">{count("MATCHED")}</div></div>
         <div className="kpi"><div className="lbl">Classified by HR</div><div className="num">{count("CLASSIFIED")}</div></div>
         <div className="kpi"><div className="lbl">To resolve</div><div className="num">{count("UNMATCHED")}</div></div>

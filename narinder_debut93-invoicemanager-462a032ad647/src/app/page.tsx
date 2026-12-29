@@ -133,7 +133,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
       </div>
 
       {/* KPI row */}
-      <div className="grid grid-4">
+      <div className="grid grid-4 kpi-grid dashboard-kpis">
         <div className="kpi"><div className="top"><span className="tile blue"><Icon name="invoices" size={22} /></span><div><div className="num">{total}</div><div className="lbl">Total Invoices</div></div></div>{trend}</div>
         <div className="kpi"><div className="top"><span className="tile amber"><Icon name="approvals" size={22} /></span><div><div className="num">{pendingApprovals}</div><div className="lbl">Pending Approvals</div></div></div><div className="trend"><span className="muted">awaiting director</span></div></div>
         <div className="kpi"><div className="top"><span className="tile green"><Icon name="approvals" size={22} /></span><div><div className="num">{approved}</div><div className="lbl">Approved Invoices</div></div></div><div className="trend"><span className="muted">cleared for payment</span></div></div>
@@ -141,7 +141,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
       </div>
 
       {/* Main grid */}
-      <div className="grid grid-main">
+      <div className="grid grid-main dashboard-main">
         <div>
           <div className="card">
             <div className="section-head">

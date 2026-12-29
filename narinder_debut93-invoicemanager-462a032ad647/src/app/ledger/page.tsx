@@ -54,7 +54,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
         </p>
       </div>
 
-      <div className="grid grid-3">
+      <div className="grid grid-3 kpi-grid">
         <div className="kpi"><div className="lbl">Opening balance</div><div className="num">{formatINR(openingTotal)}</div></div>
         <div className="kpi"><div className="lbl">Invoiced in period</div><div className="num">{formatINR(totals.invoicedPaise)}</div></div>
         <div className="kpi"><div className="lbl">Settled in period</div><div className="num">{formatINR(totals.settledPaise)}</div></div>
