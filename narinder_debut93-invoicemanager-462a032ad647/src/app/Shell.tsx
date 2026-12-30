@@ -48,13 +48,16 @@ export function Shell({
 
   const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
-  const NavLink = ({ item }: { item: NavItem }) => (
-    <a className={`nav-item${isActive(item.href) ? " active" : ""}`} href={item.href}>
-      <span className="ic"><Icon name={item.icon} /></span>
-      {item.label}
-      {item.count ? <span className="count">{item.count}</span> : null}
-    </a>
-  );
+  const NavLink = ({ item }: { item: NavItem }) => {
+    const active = isActive(item.href);
+    return (
+      <a className={`nav-item${active ? " active" : ""}`} href={item.href} aria-current={active ? "page" : undefined}>
+        <span className="ic"><Icon name={item.icon} /></span>
+        {item.label}
+        {item.count ? <span className="count">{item.count}</span> : null}
+      </a>
+    );
+  };
 
   return (
     <div className="app">
