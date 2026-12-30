@@ -40,9 +40,9 @@ export default async function SettingsPage({
 
       <div className="card">
         <h2>Email (SMTP)</h2>
-        {sent && <div className="badge green" style={{ marginBottom: 10 }}>Test email sent to {user.email} ✓</div>}
-        {error && <div className="card" style={{ background: "#fee2e2", borderColor: "#ef4444" }}>SMTP error: {error}</div>}
-        <p className="muted">Send a test email to yourself ({user.email}) to confirm SMTP works.</p>
+        {sent && <div className="badge green" style={{ marginBottom: 10 }}>Mail sent to {user.email} ✓ Check spam/quarantine if it hasn’t arrived.</div>}
+        {error && <div className="card" style={{ background: "#fee2e2", borderColor: "#ef4444" }}>Email test not sent: {error}</div>}
+        <p className="muted">Send a test email to yourself ({user.email}) to check the SMTP connection.</p>
         <form action={sendTestEmail}><SubmitButton pendingText="Sending…">Send test email</SubmitButton></form>
       </div>
 

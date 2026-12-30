@@ -460,11 +460,15 @@ export async function uploadVendorDocument(formData: FormData): Promise<void> {
 export async function sendTestEmail(): Promise<void> {
   const user = await requireUser(["HR", "ADMIN"]);
   let error = "";
-  try {
-    await sendMail(user.email, "Debut Accounts — test email ✅",
-      "<p>Your SMTP settings work. Approval links and notifications will send from here.</p>");
-  } catch (e) {
-    error = (e as Error).message.slice(0, 200);
+  if (!process.env.SMTP_HOST?.trim()) {
+    error = "SMTP is not configured; this test email was logged locally and not sent.";
+  } else {
+    try {
+      await sendMail(user.email, "Debut Accounts — test email ✅",
+        "<p>Your SMTP settings work. Approval links and notifications will send from here.</p>");
+    } catch (e) {
+      error = (e as Error).message.slice(0, 200);
+    }
   }
   redirect(error ? `/settings?error=${encodeURIComponent(error)}` : "/settings?sent=1");
 }
